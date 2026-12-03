@@ -93,9 +93,9 @@ async def test_failed_diagnostics_redact_body_and_preserve_cooldown(harness_fact
     harness = harness_factory(keys=[key], mock=respond)
     report = await diagnose(harness.pool)
     account = report["accounts"][0]
-    assert account["result"] == "protocol"
+    assert account["result"] == "endpoint_not_found"
     assert account["response"] == {"http_status": 404, "format": "non_json"}
-    assert report["keys"][0]["last_error"] == "protocol"
+    assert report["keys"][0]["last_error"] == "endpoint_not_found"
     assert report["keys"][0]["remaining_estimate"] is None
     assert report["keys"][0]["probes_this_month"] == 1
     encoded = json.dumps(report)

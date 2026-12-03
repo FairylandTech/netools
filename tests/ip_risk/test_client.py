@@ -106,3 +106,19 @@ async def test_api13_preflight_and_live_request_use_assigned_host():
     assert all(request.url.params["key"] == "synthetic-key" for request in requests)
     assert requests[0].url.params["test"] == "1"
     assert "test" not in requests[1].url.params
+
+
+async def test_not_found_is_endpoint_misconfiguration_with_long_cooldown():
+    secret = "never-expose-this-synthetic-secret"
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(
+            lambda request: httpx.Response(404, text=f"<html>{request.url}</html>")
+        )
+    ) as http:
+        with pytest.raises(ScamalyticsError) as raised:
+            await ScamalyticsClient(http, 1).probe(
+                ScamalyticsKeyConfig(id="test", username="test", key=secret)
+            )
+    assert raised.value.kind == "endpoint_not_found"
+    assert raised.value.cooldown == 300
+    assert secret not in str(raised.value)

@@ -53,6 +53,10 @@ class ScamalyticsClient:
             raise ScamalyticsError("network") from None
         if response.status_code in (401, 403):
             raise ScamalyticsError("authentication", 300)
+        if response.status_code == 404:
+            # The account path does not exist on this host: a node/api_host or username
+            # misconfiguration that retrying soon cannot fix, so back off like auth.
+            raise ScamalyticsError("endpoint_not_found", 300)
         if response.status_code == 429:
             raise ScamalyticsError("rate_limited", retry_after(response.headers.get("Retry-After")))
         if response.status_code >= 500:

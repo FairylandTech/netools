@@ -2,6 +2,7 @@
 
 import asyncio
 
+import httpx
 import pytest
 from redis.exceptions import ConnectionError
 
@@ -132,3 +133,27 @@ async def test_redis_failure_is_per_item_error(harness_factory, redis, monkeypat
     results = await harness.lookup.batch(["8.8.8.8", "1.1.1.1"], harness.lookup.risk)
     assert all(item.error.code == "state_unavailable" for item in results)
     assert harness.mock.calls == []
+
+
+async def test_wrong_host_does_not_burn_probe_budget(harness_factory, redis):
+    """A 404 (account not on this host) blocks the key long enough to stop re-probing."""
+    key = ScamalyticsKeyConfig(id="one", username="wrong-host", key="synthetic")
+    calls = []
+
+    def respond(request):
+        calls.append(request)
+        return httpx.Response(404, text="<html>Not Found</html>")
+
+    harness = harness_factory(keys=[key], mock=respond)
+    for _ in range(5):
+        with pytest.raises(ServiceError) as raised:
+            await harness.lookup.risk("8.8.8.8")
+        assert raised.value.code == "no_key_available"
+
+    assert len(calls) == 1
+    assert calls[0].url.params["test"] == "1"
+    state = await redis.hgetall(harness.pool.state_keys(key)[0])
+    assert state["last_error"] == "endpoint_not_found"
+    assert state["probes"] == "1"
+    seconds, _ = await redis.time()
+    assert int(state["blocked_until"]) - seconds * 1000 >= 290_000

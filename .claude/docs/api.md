@@ -151,7 +151,22 @@ IP 通过查询参数传递，支持 IPv4 / IPv6；IPv6 会规范化（`2606:470
 ]
 ```
 
-`GET /v1/ip/info/keys` 结构相同，去掉 `probes_this_month`，增加 `initial_credits`。两者只读本地 Redis 状态，不调用供应商，不返回 username、account_id 或 Key。`remaining_estimate` 已扣除在途与失败请求的预留，通常低于供应商控制台；未预检/未使用时为 `null`。ipregistry 的 `remaining_estimate` 会在新鲜响应后按 `reported_remaining` 校准（可能调高），见 architecture.md "ipregistry 账本校准"。
+`GET /v1/ip/info/keys` 结构相同，去掉 `probes_this_month`，增加 `initial_credits`。两者只读本地 Redis 状态，不调用供应商，不返回 username、account_id 或 Key。`remaining_estimate` 已扣除在途与失败请求的预留，通常低于供应商控制台；未预检/未使用时为 `null`。
+
+风险域 `last_error` 取值（固定枚举，冷却时长写入 `blocked_until_unix_ms`）：
+
+| `last_error` | 触发 | 冷却 |
+| --- | --- | --- |
+| `network` | 连接或超时失败 | 30 秒 |
+| `authentication` | HTTP 401/403，或正文提示 Key 无效 | 300 秒 |
+| `endpoint_not_found` | HTTP 404：账户不在该主机上，通常是 `node` / `api_host` 或 username 配错 | 300 秒 |
+| `rate_limited` | HTTP 429 | 按 `Retry-After` |
+| `server` | HTTP 5xx | 30 秒 |
+| `exhausted` | 正文提示额度用尽；本地余额置 0 | 30 秒 |
+| `application` | 其他 `status: error` | 30 秒 |
+| `protocol` | 响应不是预期的 JSON 结构 | 30 秒 |
+
+ipregistry 的 `remaining_estimate` 会在新鲜响应后按 `reported_remaining` 校准（可能调高），见 architecture.md "ipregistry 账本校准"。
 
 ## 错误
 
