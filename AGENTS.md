@@ -7,6 +7,7 @@
 - 代码结构、分层与不变量：`.claude/docs/architecture.md`
 - HTTP 接口与错误代码：`.claude/docs/api.md`
 - 测试布局与验证命令：`.claude/docs/testing.md`
+- 部署模板与自动部署脚本：`.claude/docs/deployment.md`
 - 0.1.x → 0.2.0 的模块与路径映射：`.claude/docs/refactoring-0.2.md`
 - 部署、运维、额度语义（历史文档，接口路径以 `.claude/docs/api.md` 为准）：`.codex/docs/`
 

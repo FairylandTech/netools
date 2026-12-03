@@ -8,6 +8,16 @@
 
 ## 使用 Docker Hub 镜像启动
 
+### 一键部署
+
+在仓库中执行（`--dir` 为部署工作目录，省略时使用 `$NETOOLS_HOME`，再否则 `$HOME/netools`）：
+
+```bash
+bash deploy/deploy.sh --dir /opt/netools
+```
+
+首次运行会创建 `.env`（自动生成 `SERVICE_API_TOKEN`）和凭证文件后停止；填写 `config/scamalytics-keys.json`（ipregistry 不启用时保留 `[]`）后再次运行即可拉取镜像并启动。Redis 数据保存在工作目录的 `data/redis`。脚本行为见 [部署文档](.claude/docs/deployment.md)。下面是等价的手动步骤。
+
 ### 1. 准备文件
 
 将下面四个部署模板下载或复制到一个独立的 `netools` 目录，并按右侧路径保存：
@@ -46,7 +56,7 @@ chmod 700 config
 chmod 644 config/scamalytics-keys.json config/ipregistry-keys.json
 ```
 
-Key 文件单独挂载给容器中的 UID 10001 读取，宿主机的 `config` 目录通过 700 权限保护。部署使用 Docker 管理的 Redis 持久卷，启动时自动创建。
+Key 文件单独挂载给容器中的 UID 10001 读取，宿主机的 `config` 目录通过 700 权限保护。Redis 数据保存在部署目录的 `data/redis`（`.env` 的 `REDIS_DATA_DIR`，相对 `compose.yaml` 所在目录），首次启动前可先 `mkdir -p data/redis`。
 
 ### 2. 设置服务令牌
 
@@ -161,11 +171,11 @@ docker compose up -d --force-recreate --wait netools
 docker compose pull netools
 docker compose up -d --wait
 
-# 停止并移除容器，保留 Redis 数据卷
+# 停止并移除容器，Redis 数据保留在 data/redis
 docker compose down
 ```
 
-正常更新请保留 Redis 数据卷，**不要使用 `docker compose down -v`**。`restart` 不会加载修改后的环境变量，修改 `.env` 后使用 `up -d`。
+正常更新请保留 `data/redis` 目录，**不要删除它或使用 `docker compose down -v`**。从旧模板（Docker 命名卷 `netools-deploy_redis-data`）升级时，运行一次 `deploy.sh` 会把旧卷数据复制到 `data/redis`。`restart` 不会加载修改后的环境变量，修改 `.env` 后使用 `up -d`。
 
 完整的启动说明、配置字段、SSH 转发和故障排查见 [使用者部署文档](.codex/docs/deployment.md)。
 

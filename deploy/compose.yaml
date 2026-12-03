@@ -58,7 +58,8 @@ services:
     restart: unless-stopped
     command: [ "redis-server", "--appendonly", "yes", "--maxmemory", "${REDIS_MAXMEMORY:-256mb}", "--maxmemory-policy", "noeviction" ]
     volumes:
-      - redis-data:/data
+      # Bind mount inside the deploy work dir; relative paths resolve against this file's directory.
+      - ${REDIS_DATA_DIR:-./data/redis}:/data
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
       interval: 5s
@@ -75,6 +76,3 @@ secrets:
     file: ./config/ipregistry-keys.json
   scamalytics_keys:
     file: ./config/scamalytics-keys.json
-
-volumes:
-  redis-data:

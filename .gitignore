@@ -14,3 +14,6 @@ config/scamalytics-keys.json
 deploy/config/scamalytics-keys.json
 config/ipregistry-keys.json
 deploy/config/ipregistry-keys.json
+
+# Local deploy runtime data (Redis AOF)
+deploy/data/
