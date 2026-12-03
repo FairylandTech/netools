@@ -43,20 +43,20 @@ chmod 644 config/scamalytics-keys.json
 先拉取发布镜像：
 
 ```bash
-docker pull fairylandfuture/netools:0.1.0
+docker pull fairylandfuture/netools:0.3.0
 ```
 
 生成一个本服务的随机调用令牌，命令使用镜像自带的 Python：
 
 ```bash
-docker run --rm --entrypoint python fairylandfuture/netools:0.1.0 \
+docker run --rm --entrypoint python fairylandfuture/netools:0.3.0 \
   -c 'import secrets; print(secrets.token_hex(32))'
 ```
 
 将输出填入 `.env` 的 `SERVICE_API_TOKEN`。最小配置如下：
 
 ```dotenv
-NETOOLS_IMAGE=fairylandfuture/netools:0.1.0
+NETOOLS_IMAGE=fairylandfuture/netools:0.3.0
 SERVICE_API_TOKEN=在这里粘贴生成的随机令牌
 API_BIND_HOST=127.0.0.1
 API_PORT=8000
@@ -68,7 +68,7 @@ API_PORT=8000
 
 | 常用字段 | 默认值 | 说明 |
 | --- | --- | --- |
-| NETOOLS_IMAGE | fairylandfuture/netools:0.1.0 | 已发布镜像，建议固定版本 |
+| NETOOLS_IMAGE | fairylandfuture/netools:0.3.0 | 已发布镜像，建议固定版本 |
 | SERVICE_API_TOKEN | 必填 | 调用本服务的令牌 |
 | API_BIND_HOST | 127.0.0.1 | 宿主机监听地址 |
 | API_PORT | 8000 | 宿主机访问端口 |

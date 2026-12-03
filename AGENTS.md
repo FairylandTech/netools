@@ -39,9 +39,9 @@ src/netools/
 
 - 所有出站 HTTP 与 Redis 操作必须异步；整个进程共享一个 HTTPX 客户端，不在请求内新建连接池。
 - Key 池额度、速率与并发预留通过各域 `lua/reserve.lua` / `finish.lua` 原子执行；不得改成进程内计数。
-- 同一账本内余额只减不增；失败、取消、超时不返还预留额度。Scamalytics 按 UTC 月分桶，ipregistry 账本长期有效、不设 TTL。
+- 失败、取消、超时不返还预留额度。Scamalytics 账本同一月内只减不增，按 UTC 月分桶；ipregistry 账本长期有效、不设 TTL，只有"新鲜"的上游余额（预留后没有其他租约结算）能把账本调高（充值、`initial_credits` 偏低），可能过期的余额只能调低。
 - Scamalytics 的 username、Key、节点是一组凭证，同一账户不能作为多个独立额度池；ipregistry 以 `account_id` 标识账户，同一账户只配一个 Key。
-- `test=1` 仅用于 Scamalytics 额度预检，测试分数不能作为真实分数返回；不要逐 IP 发测试请求。ipregistry 没有预检，首个预算来自 `initial_credits`。
+- `test=1` 仅用于 Scamalytics 额度预检，测试分数不能作为真实分数返回；不要逐 IP 发测试请求。ipregistry 没有预检，首个预算来自 `initial_credits`；账本耗尽后每 `IPREGISTRY_EXHAUSTED_PROBE_SECONDS` 只放行一个真实请求作为探测（0 关闭）。
 - 合并查询先风险后信息：风险失败直接返回 HTTP 错误并停止，信息失败只写进 `info_error`。
 - 不记录上游 URL、请求参数、原始异常或响应错误正文；它们可能包含 API Key。错误消息只含固定枚举和文案。
 - `.env`、`config/scamalytics-keys.json`、`config/ipregistry-keys.json` 不入库，不把真实凭证放进镜像或测试。

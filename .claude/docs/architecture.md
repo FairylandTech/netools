@@ -96,6 +96,8 @@ app  →  以上全部（仅在 create_app 中装配）
 
 升级到 0.2.0 不需要迁移 Redis 数据；额度账本、冷却和缓存全部沿用。
 
+升级到 0.3.0 同样不需要迁移：ipregistry 账本只在原 state hash 里新增 `seq`、`settled_seq`、`probe_after` 字段，旧账本的 `remaining` 原样沿用。
+
 ## 新增一个供应商 / 能力域
 
 1. 建包 `src/netools/<capability>/`，放 `config.py`（Key 模型 + 加载函数）、`client.py`、`pool.py`（继承 `core.pool.KeyPool`，自带 `lua/`）、`models.py`、`service.py`（用 `SingleFlightCache`）。
@@ -107,7 +109,18 @@ app  →  以上全部（仅在 create_app 中装配）
 ## 不变量（修改前先读）
 
 - 额度、并发、速率的决定权在 Lua（`*/lua/reserve.lua`），Python 侧不做进程内计数。
-- 同一账本内余额只减不增；失败、取消、超时不返还预留。
+- 失败、取消、超时不返还预留。Scamalytics 账本同一月内只减不增。
+- ipregistry 账本按上游 `Ipregistry-Credits-Remaining` 校准，规则见下节。
+
+### ipregistry 账本校准
+
+ipregistry 没有免费的额度查询，余额只能从真实响应头得知，而且并发响应可能乱序到达。`reserve.lua` 给每个租约分配递增的 `seq`，`finish.lua` 每次结算后把 `settled_seq` 推进到当前已发出的最大 `seq`：
+
+- **新鲜**（`seq > settled_seq`）：该租约预留后没有其他租约结算，上游观测之后花掉的额度都还在 `leases` 里。账本直接设为 `reported − 在途租约数`，可升可降。充值或 `initial_credits` 配置偏低都靠这条恢复。
+- **可能过期**（其余情况）：账本取 `min(本地, reported − 在途租约数)`，只降不升。
+- 上游明确返回额度不足（402 / `INSUFFICIENT_CREDITS`）时账本清零。
+
+余额 `≤ IPREGISTRY_QUOTA_SAFETY_MARGIN` 时 `reserve.lua` 返回 `exhausted`。首次进入耗尽只记下 `probe_after = now + IPREGISTRY_EXHAUSTED_PROBE_SECONDS`；到期后放行**一个**真实请求作为探测并顺延 `probe_after`，它的响应是新鲜的，账户充值后会自动恢复。探测成功会花掉 1 个真实额度并返回真实结果；额度确实不足时上游拒绝且不计费。`IPREGISTRY_EXHAUSTED_PROBE_SECONDS=0` 关闭探测，此时只能手动 `HSET … remaining <n>` 恢复。
 - `test=1` 只用于额度预检，预检结果不能当作真实分数。
 - `SingleFlightCache` 只缓存成功结果；`ServiceError` 不写缓存。
 - 合并查询先风险后信息：风险失败直接返回 HTTP 错误，不消耗 ipregistry 额度；信息失败只写进 `info_error`。

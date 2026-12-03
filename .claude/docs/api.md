@@ -104,7 +104,7 @@ IP 通过查询参数传递，支持 IPv4 / IPv6；IPv6 会规范化（`2606:470
 | code | 含义 |
 | --- | --- |
 | `ipregistry_not_configured` | 未启用 ipregistry Key 池 |
-| `ipregistry_no_key_available` | 余额、冷却、限流或并发原因没有可用账户 |
+| `ipregistry_no_key_available` | 余额、冷却、限流或并发原因没有可用账户；余额耗尽时每 `IPREGISTRY_EXHAUSTED_PROBE_SECONDS` 放行一次探测 |
 | `ipregistry_upstream_unavailable` | 上游失败，已尝试允许的不同账户 |
 | `ipregistry_unsupported_ip` | 上游不支持此 IP（保留地址等） |
 | `ipregistry_timeout` | 取得风险后总期限耗尽 |
@@ -151,7 +151,7 @@ IP 通过查询参数传递，支持 IPv4 / IPv6；IPv6 会规范化（`2606:470
 ]
 ```
 
-`GET /v1/ip/info/keys` 结构相同，去掉 `probes_this_month`，增加 `initial_credits`。两者只读本地 Redis 状态，不调用供应商，不返回 username、account_id 或 Key。`remaining_estimate` 已扣除在途与失败请求的预留，通常低于供应商控制台；未预检/未使用时为 `null`。
+`GET /v1/ip/info/keys` 结构相同，去掉 `probes_this_month`，增加 `initial_credits`。两者只读本地 Redis 状态，不调用供应商，不返回 username、account_id 或 Key。`remaining_estimate` 已扣除在途与失败请求的预留，通常低于供应商控制台；未预检/未使用时为 `null`。ipregistry 的 `remaining_estimate` 会在新鲜响应后按 `reported_remaining` 校准（可能调高），见 architecture.md "ipregistry 账本校准"。
 
 ## 错误
 

@@ -90,7 +90,7 @@ async def test_second_provider_failover_keeps_primary_result(api_harness):
     assert result["risk"]["score"] == 23
     assert len(h.calls) == 3
     args = h.state.finish.await_args_list[1].kwargs["args"]
-    assert args[1:] == [-1, "authentication", 300000]
+    assert args[1:4] == [-1, "authentication", 300000]
 
 
 async def test_partial_error_not_cached_and_retry_reuses_risk(api_harness):
@@ -116,7 +116,7 @@ async def test_unsupported_ip_not_retried_or_account_cooled(api_harness):
     result = (await h.api.get("/v1/ip/lookup", params={"ip": "127.0.0.1"})).json()
     assert result["info_error"]["code"] == "ipregistry_unsupported_ip"
     assert len(h.calls) == 2
-    assert h.state.finish.await_args.kwargs["args"][1:] == [-1, "", 0]
+    assert h.state.finish.await_args.kwargs["args"][1:4] == [-1, "", 0]
     direct = await h.api.get("/v1/ip/info", params={"ip": "127.0.0.1"})
     assert direct.status_code == 422
     assert direct.json()["error"]["code"] == "ipregistry_unsupported_ip"
@@ -132,7 +132,7 @@ async def test_cancellation_releases_both_locks_and_ipregistry_lease(api_harness
         await task
     assert not any(":lookup:" in key for key in h.state.cache)
     assert not any(":ipregistry:result:" in key for key in h.state.cache)
-    assert h.state.finish.await_args.kwargs["args"][1:] == [-1, "", 0]
+    assert h.state.finish.await_args.kwargs["args"][1:4] == [-1, "", 0]
     assert h.app.state.lookup.pending == 0
 
 

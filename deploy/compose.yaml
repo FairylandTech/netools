@@ -2,7 +2,7 @@ name: netools-deploy
 
 services:
   netools:
-    image: ${NETOOLS_IMAGE:-fairylandfuture/netools:0.1.0}
+    image: ${NETOOLS_IMAGE:-fairylandfuture/netools:0.3.0}
     container_name: netools-service
     restart: unless-stopped
     ports:
@@ -12,6 +12,7 @@ services:
       SCAMALYTICS_KEYS_FILE: /run/secrets/scamalytics_keys
       IPREGISTRY_KEYS_FILE: /run/secrets/ipregistry_keys
       IPREGISTRY_QUOTA_SAFETY_MARGIN: ${IPREGISTRY_QUOTA_SAFETY_MARGIN:-5}
+      IPREGISTRY_EXHAUSTED_PROBE_SECONDS: ${IPREGISTRY_EXHAUSTED_PROBE_SECONDS:-600}
       REDIS_URL: redis://redis:6379/0
       REDIS_PREFIX: ${REDIS_PREFIX:-netools}
       CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-300}

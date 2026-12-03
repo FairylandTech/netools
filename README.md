@@ -4,7 +4,7 @@
 
 **ipregistry 接入属于当前源码变更，尚未发布新镜像。** 验证此功能请使用源码或自行构建镜像，不要使用下文旧的 `0.1.0` 镜像。配置与手动验收见 [ipregistry 说明](.codex/docs/ipregistry.md)。
 
-镜像已发布到 [Docker Hub：fairylandfuture/netools](https://hub.docker.com/r/fairylandfuture/netools)。普通使用者只需要 **Docker 和 Docker Compose v2 或更新版本**。当前 `0.1.0` 镜像支持 `linux/amd64`。
+镜像已发布到 [Docker Hub：fairylandfuture/netools](https://hub.docker.com/r/fairylandfuture/netools)。普通使用者只需要 **Docker 和 Docker Compose v2 或更新版本**。当前 `0.3.0` 镜像支持 `linux/amd64`。
 
 ## 使用 Docker Hub 镜像启动
 
@@ -53,15 +53,15 @@ Key 文件单独挂载给容器中的 UID 10001 读取，宿主机的 `config` �
 先拉取镜像，利用镜像生成随机令牌：
 
 ```bash
-docker pull fairylandfuture/netools:0.1.0
-docker run --rm --entrypoint python fairylandfuture/netools:0.1.0 \
+docker pull fairylandfuture/netools:0.3.0
+docker run --rm --entrypoint python fairylandfuture/netools:0.3.0 \
   -c 'import secrets; print(secrets.token_hex(32))'
 ```
 
 编辑 `.env`，把生成的令牌填入 `SERVICE_API_TOKEN`：
 
 ```dotenv
-NETOOLS_IMAGE=fairylandfuture/netools:0.1.0
+NETOOLS_IMAGE=fairylandfuture/netools:0.3.0
 SERVICE_API_TOKEN=在这里粘贴生成的随机令牌
 API_BIND_HOST=127.0.0.1
 API_PORT=8000
@@ -186,7 +186,7 @@ VS Code 的 F5 调试和自动重载见 [编辑器说明](.codex/docs/vscode.md)
 
 ```bash
 docker login
-bash scripts/publish_dockerhub.sh fairylandfuture/netools 0.1.0
+bash scripts/publish_dockerhub.sh fairylandfuture/netools 0.3.0
 ```
 
 开发规则见 [AGENTS.md](AGENTS.md)；代码结构见[架构说明](.claude/docs/architecture.md)，接口见 [API 文档](.claude/docs/api.md)，测试见[测试说明](.claude/docs/testing.md)。历史设计与运维资料见[设计说明](.codex/docs/design.md)、[部署与运维](.codex/docs/operations.md)及 [Docker Hub 发布说明](.codex/docs/dockerhub.md)。

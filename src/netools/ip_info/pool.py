@@ -16,10 +16,15 @@ class Lease:
     state: str
     leases: str
     token: str
+    seq: int = 0
 
 
 class IpregistryKeyPool(KeyPool[IpregistryKeyConfig, Lease]):
-    """Persistent (non-monthly) credit ledger seeded from ``initial_credits``."""
+    """Persistent (non-monthly) credit ledger seeded from ``initial_credits``.
+
+    Fresh upstream balances resynchronise the ledger in both directions; an exhausted
+    ledger admits one real probe request per ``ipregistry_exhausted_probe_seconds``.
+    """
 
     unavailable_code = "ipregistry_no_key_available"
     unavailable_message = "No ipregistry API key is available"
@@ -35,19 +40,21 @@ class IpregistryKeyPool(KeyPool[IpregistryKeyConfig, Lease]):
 
     async def try_reserve(self, key: IpregistryKeyConfig) -> tuple[str, Lease]:
         state, leases = self.state_keys(key)
-        lease = Lease(key, state, leases, uuid4().hex)
-        status = await self._reserve(
+        token = uuid4().hex
+        result = await self._reserve(
             keys=[state, leases],
             args=[
-                lease.token,
+                token,
                 self.settings.lease_seconds * 1000,
                 key.max_concurrency,
                 key.requests_per_second,
                 self.settings.ipregistry_quota_safety_margin,
                 key.initial_credits,
+                self.settings.ipregistry_exhausted_probe_seconds * 1000,
             ],
         )
-        return status, lease
+        status, seq = (result[0], int(result[1])) if isinstance(result, list) else (result, 0)
+        return status, Lease(key, state, leases, token, seq)
 
     async def finish(
         self,
@@ -63,6 +70,8 @@ class IpregistryKeyPool(KeyPool[IpregistryKeyConfig, Lease]):
                 remaining if remaining is not None else -1,
                 error.kind if error else "",
                 error.cooldown * 1000 if error else 0,
+                lease.seq,
+                self.settings.ipregistry_exhausted_probe_seconds * 1000,
             ],
         )
 
